@@ -31,7 +31,7 @@ Jinja2
 Pillow
 phonenumbers
 factory-boy
-livekit-api
+livekit-api<2
 django-clamd
 django-constance
 fhir.resources
@@ -39,7 +39,7 @@ django-storages
 boto3
 pywebpush
 reportlab
-django-tenants
+django-tenants<4
 tenant-schemas-celery
 drf-spectacular-sidecar
 honcho
