@@ -80,6 +80,26 @@ _STATUS_SEARCH_FROM_FHIR = {
 }
 
 
+_PARTICIPATION_TYPE_SYSTEM = "http://terminology.hl7.org/CodeSystem/v3-ParticipationType"
+
+
+def _unassigned_participant() -> dict:
+    """A participant slot with no actor yet.
+
+    FHIR invariant app-1 requires either `type` or `actor` on each participant.
+    """
+    return {
+        "type": [{
+            "coding": [{
+                "system": _PARTICIPATION_TYPE_SYSTEM,
+                "code": "PART",
+                "display": "Participation",
+            }]
+        }],
+        "status": "needs-action",
+    }
+
+
 def _appointment_status_to_fhir(instance) -> str:
     """Derive the FHIR Appointment.status from HCW state + participant state.
 
@@ -190,6 +210,11 @@ class AppointmentFhirMapper(FhirResourceMapper):
             )
             for p in instance.participant_set.all().select_related("user")
         ]
+        # FHIR R4 marks Appointment.participant as 1..*: an appointment nobody
+        # has been added to yet still gets one unassigned slot. It has no actor,
+        # so `_resolve_participant_user` ignores it if the resource comes back.
+        if not participants:
+            participants = [_unassigned_participant()]
         appt_type_code = _TYPE_TO_CODE.get(instance.type)
         appointment_type = None
         if appt_type_code:
@@ -263,7 +288,7 @@ class AppointmentFhirMapper(FhirResourceMapper):
     ) -> dict:
         user = participant.user
         if user is None:
-            return {"status": "needs-action"}
+            return _unassigned_participant()
 
         kind = "practitioner" if user.is_practitioner else "patient"
         frag = seen.get(user.pk)
